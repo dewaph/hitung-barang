@@ -40,7 +40,6 @@ input[type=file]{display:none}
 .tot b{margin-left:auto;font-size:20px;font-variant-numeric:tabular-nums}
 .tot.sum{background:var(--soft);border-color:transparent;font-weight:700;color:var(--ac)}
 .hide{display:none!important}
-video{width:100%;height:auto;display:block;border-radius:14px;background:#000;max-height:60vh;object-fit:cover}
 .mini{flex:0 0 auto;min-width:0;padding:10px 14px;font-size:14px;border-radius:12px}
 #snap.pick{touch-action:none;cursor:crosshair;outline:3px solid var(--ac);outline-offset:-3px}
 .hint{color:var(--mut);font-size:13px;margin:10px 0 0}
@@ -58,30 +57,21 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
   <section class="card">
     <div class="step"><i>1</i>Ambil atau pilih foto</div>
     <div class="row">
-      <button id="camopen">Buka kamera</button>
+      <label class="btn">Buka kamera<input id="cam" type="file" accept="image/*" capture="environment"></label>
       <label class="btn alt">Pilih dari galeri<input id="gal" type="file" accept="image/*"></label>
-    </div>
-    <div id="camwrap" class="hide" style="margin-top:14px">
-      <video id="vid" playsinline muted autoplay></video>
-      <div class="row" style="margin-top:10px">
-        <button id="shot">Ambil foto</button>
-        <button id="flash" class="alt hide">Flash: mati</button>
-        <button id="camclose" class="alt">Tutup</button>
-      </div>
-      <p class="hint" id="camhint"></p>
     </div>
   </section>
 
   <section class="card hide" id="pv">
     <div class="step"><i>2</i>Pilih area dan hitung</div>
     <div class="row" style="margin-bottom:12px">
-      <button id="selbtn" class="alt mini">Pilih area: mati</button>
+      
       <button id="selclr" class="alt mini hide">Hapus area</button>
     </div>
-    <div class="stage"><canvas id="snap"></canvas></div>
+    <div class="stage"><canvas id="snap" class="pick"></canvas></div>
     <div id="status"></div>
     <div class="row" style="margin-top:12px">
-      <button id="cnt">Hitung sekarang</button>
+      <button id="cnt" class="hide">Hitung sekarang</button>
     </div>
     <div id="totals"></div>
   </section>
@@ -93,7 +83,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
   var $=function(i){return document.getElementById(i)};
   var WORKER_URL='https://kenali-barang.dewaharyono94.workers.dev';
   var MODEL='gemini-3.6-flash', base=document.createElement('canvas'), has=false, busy=false;
-  var sel=null, selMode=false, dots=[], drag=null, stream=null, track=null, torchOn=false;
+  var sel=null, selMode=true, dots=[], drag=null, stream=null, track=null, torchOn=false;
   var COLORS=['#ef4444','#22c55e','#3b82f6','#f59e0b','#a855f7','#06b6d4','#ec4899','#64748b'];
   var CPROMPT="Hitung jumlah setiap jenis barang yang sama pada foto. Kembalikan HANYA JSON array. Setiap elemen: {\"nama\":\"NAMA BARANG huruf besar\",\"jumlah\":angka bulat,\"titik\":[[y,x],[y,x]],\"perkiraan\":false}. titik berisi satu titik pusat untuk setiap barang yang dihitung, dengan skala 0 sampai 1000 (y dari atas, x dari kiri), jadi jumlah titik harus sama dengan jumlah. Hitung hanya barang yang terlihat jelas sebagai satu unit, jangan menghitung dua kali, jangan menebak barang yang tidak terlihat. Jika tumpukan terlalu rapat untuk dihitung pasti, beri perkiraan terbaik dan isi perkiraan true. Kelompokkan hanya barang yang benar-benar sama jenis dan ukuran. Jika tidak ada barang, kembalikan [].";
 
@@ -109,7 +99,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
     base.getContext('2d').drawImage(src,0,0,base.width,base.height);
     has=true; sel=null; dots=[]; $('totals').textContent='';
     $('selclr').classList.add('hide');
-    var c=$('snap'); c.width=base.width; c.height=base.height;
+    $('cnt').classList.add('hide'); var c=$('snap'); c.width=base.width; c.height=base.height;
     redraw(); $('pv').classList.remove('hide');
     $('pv').scrollIntoView({behavior:'smooth',block:'start'});
   }
@@ -133,14 +123,14 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
   }
   function setSel(on){
     selMode=on; $('snap').classList.toggle('pick',on);
-    $('selbtn').textContent='Pilih area: '+(on?'nyala':'mati');
+    
     if(on) st('Seret di atas foto untuk menandai area yang ingin dihitung.');
   }
-  function clearSel(){ sel=null; dots=[]; $('totals').textContent=''; $('selclr').classList.add('hide'); redraw(); st('Area dihapus. Seluruh foto akan dihitung.'); }
+  function clearSel(){ $('cnt').classList.add('hide'); sel=null; dots=[]; $('totals').textContent=''; $('selclr').classList.add('hide'); redraw(); st('Area dihapus. Pilih area lagi untuk menghitung.'); }
   var snap=$('snap');
   snap.addEventListener('pointerdown',function(e){
     if(!selMode||!has) return;
-    snap.setPointerCapture(e.pointerId); drag=pos(e); sel=null; dots=[]; $('totals').textContent='';
+    snap.setPointerCapture(e.pointerId); drag=pos(e); $('cnt').classList.add('hide'); sel=null; dots=[]; $('totals').textContent='';
   });
   snap.addEventListener('pointermove',function(e){
     if(!drag) return; var p=pos(e);
@@ -148,53 +138,21 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
   });
   function endDrag(){
     if(!drag) return; drag=null;
-    if(sel&&(sel.w<30||sel.h<30)){ sel=null; redraw(); st('Area terlalu kecil. Coba seret lagi.'); return; }
-    if(sel){ $('selclr').classList.remove('hide'); st('Area dipilih. Tekan "Hitung sekarang".'); }
+    if(sel&&(sel.w<30||sel.h<30)){ $('cnt').classList.add('hide'); sel=null; redraw(); st('Area terlalu kecil. Coba seret lagi.'); return; }
+    if(sel){ $('cnt').classList.remove('hide'); $('selclr').classList.remove('hide'); st('Area dipilih. Tekan "Hitung sekarang".'); }
   }
   snap.addEventListener('pointerup',endDrag); snap.addEventListener('pointercancel',endDrag);
-  $('selbtn').addEventListener('click',function(){ setSel(!selMode); });
+  
   $('selclr').addEventListener('click',clearSel);
 
-  /* ===== Galeri ===== */
-  $('gal').addEventListener('change',function(e){
+  /* ===== Kamera bawaan HP dan galeri ===== */
+  ['gal','cam'].forEach(function(id){ $(id).addEventListener('change',function(e){
     var f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
     var u=URL.createObjectURL(f), im=new Image();
-    im.onload=function(){ URL.revokeObjectURL(u); setBase(im,im.width,im.height); st('Foto siap. Pilih area atau langsung hitung.'); };
+    im.onload=function(){ URL.revokeObjectURL(u); setBase(im,im.width,im.height); setSel(true); st('Seret di atas foto untuk memilih area yang ingin dihitung. Tombol hitung akan muncul setelahnya.'); };
     im.onerror=function(){ $('pv').classList.remove('hide'); st('Foto tidak bisa dibuka. Coba foto lain.'); };
     im.src=u;
-  });
-
-  /* ===== Kamera + flash (hanya untuk memotret, bukan hitung langsung) ===== */
-  async function openCam(){
-    $('camwrap').classList.remove('hide'); $('camhint').textContent='';
-    try{
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
-      $('vid').srcObject=stream; track=stream.getVideoTracks()[0]; torchOn=false;
-      var caps=(track.getCapabilities&&track.getCapabilities())||{};
-      if(caps.torch){ $('flash').classList.remove('hide'); $('flash').textContent='Flash: mati'; }
-      else{ $('flash').classList.add('hide'); $('camhint').textContent='Flash tidak tersedia di perangkat atau browser ini.'; }
-    }catch(e){ $('camhint').textContent='Kamera tidak bisa dibuka. Izinkan akses kamera, buka lewat https, atau pilih dari galeri.'; }
-  }
-  function closeCam(){
-    if(stream) stream.getTracks().forEach(function(t){t.stop()});
-    stream=null; track=null; torchOn=false; $('vid').srcObject=null; $('camwrap').classList.add('hide');
-  }
-  async function toggleFlash(){
-    if(!track) return;
-    try{ await track.applyConstraints({advanced:[{torch:!torchOn}]}); torchOn=!torchOn; $('flash').textContent='Flash: '+(torchOn?'nyala':'mati'); }
-    catch(e){ $('camhint').textContent='Flash gagal dinyalakan.'; }
-  }
-  function shoot(){
-    var v=$('vid'); if(!v.videoWidth) return;
-    setBase(v,v.videoWidth,v.videoHeight); closeCam(); st('Foto siap. Pilih area atau langsung hitung.');
-  }
-  $('camopen').addEventListener('click',openCam);
-  $('camclose').addEventListener('click',closeCam);
-  $('flash').addEventListener('click',toggleFlash);
-  $('shot').addEventListener('click',shoot);
-  document.addEventListener('visibilitychange',function(){ if(document.hidden&&stream) closeCam(); });
-  window.addEventListener('pagehide',function(){ if(stream) closeCam(); });
-  window.addEventListener('beforeunload',function(){ if(stream) closeCam(); });
+  }); });
 
   /* ===== Hitung ===== */
   async function callWorker(b){
