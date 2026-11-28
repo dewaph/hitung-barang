@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hitung Barang</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#0f172a;--mut:#64748b;--ac:#4f46e5;--ac2:#7c3aed;--ac-tx:#fff;--bd:#e2e8f0;--soft:#eef2ff;--sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#141a2e;--tx:#e8ecf8;--mut:#94a3b8;--ac:#818cf8;--ac2:#a78bfa;--ac-tx:#0b1020;--bd:#262e48;--soft:#1b2342;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#141a2e;--tx:#e8ecf8;--mut:#94a3b8;--ac:#818cf8;--ac2:#a78bfa;--ac-tx:#0b1020;--bd:#262e48;--soft:#1b2342;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.hero{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:36px 20px 88px}
+.hero-in,main{max-width:640px;margin:0 auto}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:.02em}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:14px 0 8px;letter-spacing:-.02em}
+.hero p{margin:0;opacity:.9;font-size:15px;max-width:46ch}
+main{padding:0 16px 48px;margin-top:-56px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+.step{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:12px}
+.step i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--ac);font-style:normal;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button,label.btn{flex:1;min-width:140px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--ac-tx);border:0;border-radius:14px;padding:14px 16px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;transition:transform .12s,box-shadow .12s,opacity .12s;box-shadow:0 6px 16px rgba(79,70,229,.28)}
+button:hover,label.btn:hover{transform:translateY(-1px)}
+button:active,label.btn:active{transform:scale(.98)}
+button:disabled{opacity:.55;cursor:wait;transform:none}
+.alt{background:transparent!important;color:var(--ac)!important;border:1.5px solid var(--bd)!important;box-shadow:none!important}
+.alt:hover{border-color:var(--ac)!important;background:var(--soft)!important}
+input[type=file]{display:none}
+.drop{border:2px dashed var(--bd);border-radius:16px;padding:22px 16px;text-align:center;color:var(--mut);font-size:14px;margin-bottom:12px;background:var(--bg)}
+.drop svg{width:34px;height:34px;color:var(--ac);margin-bottom:6px}
+.stage{border-radius:14px;overflow:hidden;background:#0002;line-height:0}
+#snap{width:100%;height:auto;display:block}
+#status{color:var(--mut);font-size:14px;margin:12px 0 0;min-height:21px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.tot{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;margin-top:8px;font-size:15px;background:var(--bg)}
+.tot i{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+.tot b{margin-left:auto;font-size:20px;font-variant-numeric:tabular-nums}
+.tot.sum{background:var(--soft);border-color:transparent;font-weight:700;color:var(--ac)}
+.hide{display:none!important}
+video{width:100%;height:auto;display:block;border-radius:14px;background:#000;max-height:60vh;object-fit:cover}
+.mini{flex:0 0 auto;min-width:0;padding:10px 14px;font-size:14px;border-radius:12px}
+#snap.pick{touch-action:none;cursor:crosshair;outline:3px solid var(--ac);outline-offset:-3px}
+.hint{color:var(--mut);font-size:13px;margin:10px 0 0}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-in">
+  <span class="badge">AI · Hitung manual</span>
+  <h1>Hitung Barang</h1>
+  <p>Foto tumpukan barang, pilih area yang ingin dihitung, lalu tekan tombol hitung.</p>
+</div></header>
+
+<main>
+  <section class="card">
+    <div class="step"><i>1</i>Ambil atau pilih foto</div>
+    <div class="row">
+      <button id="camopen">Buka kamera</button>
+      <label class="btn alt">Pilih dari galeri<input id="gal" type="file" accept="image/*"></label>
+    </div>
+    <div id="camwrap" class="hide" style="margin-top:14px">
+      <video id="vid" playsinline muted autoplay></video>
+      <div class="row" style="margin-top:10px">
+        <button id="shot">Ambil foto</button>
+        <button id="flash" class="alt hide">Flash: mati</button>
+        <button id="camclose" class="alt">Tutup</button>
+      </div>
+      <p class="hint" id="camhint"></p>
+    </div>
+  </section>
+
+  <section class="card hide" id="pv">
+    <div class="step"><i>2</i>Pilih area dan hitung</div>
+    <div class="row" style="margin-bottom:12px">
+      <button id="selbtn" class="alt mini">Pilih area: mati</button>
+      <button id="selclr" class="alt mini hide">Hapus area</button>
+    </div>
+    <div class="stage"><canvas id="snap"></canvas></div>
+    <div id="status"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="cnt">Hitung sekarang</button>
+    </div>
+    <div id="totals"></div>
+  </section>
+  <footer>Tiap hitungan memakai satu permintaan dari kuota gratis.</footer>
+</main>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var WORKER_URL='https://kenali-barang.dewaharyono94.workers.dev';
+  var MODEL='gemini-3.6-flash', base=document.createElement('canvas'), has=false, busy=false;
+  var sel=null, selMode=false, dots=[], drag=null, stream=null, track=null, torchOn=false;
+  var COLORS=['#ef4444','#22c55e','#3b82f6','#f59e0b','#a855f7','#06b6d4','#ec4899','#64748b'];
+  var CPROMPT="Hitung jumlah setiap jenis barang yang sama pada foto. Kembalikan HANYA JSON array. Setiap elemen: {\"nama\":\"NAMA BARANG huruf besar\",\"jumlah\":angka bulat,\"titik\":[[y,x],[y,x]],\"perkiraan\":false}. titik berisi satu titik pusat untuk setiap barang yang dihitung, dengan skala 0 sampai 1000 (y dari atas, x dari kiri), jadi jumlah titik harus sama dengan jumlah. Hitung hanya barang yang terlihat jelas sebagai satu unit, jangan menghitung dua kali, jangan menebak barang yang tidak terlihat. Jika tumpukan terlalu rapat untuk dihitung pasti, beri perkiraan terbaik dan isi perkiraan true. Kelompokkan hanya barang yang benar-benar sama jenis dan ukuran. Jika tidak ada barang, kembalikan [].";
+
+  function st(t,loading){ var s=$('status'); s.textContent=''; if(loading){var i=document.createElement('span'); i.className='spin'; s.appendChild(i);} s.appendChild(document.createTextNode(t)); }
+  function toB64(b){return new Promise(function(res,rej){var r=new FileReader(); r.onload=function(){res(String(r.result).split(',')[1])}; r.onerror=function(){rej(new Error('x'))}; r.readAsDataURL(b);});}
+  function parse(t){ t=String(t||'').replace(/```json|```/g,'').trim(); var a=t.indexOf('['), z=t.lastIndexOf(']'); if(a<0||z<a) return []; return JSON.parse(t.slice(a,z+1)); }
+  function toBlob(c,q){ return new Promise(function(res,rej){ c.toBlob(function(b){ b?res(b):rej(new Error('x')); },'image/jpeg',q); }); }
+
+  /* ===== Gambar dasar, area, dan titik ===== */
+  function setBase(src,w,h){
+    var s=Math.min(1,1280/Math.max(w,h));
+    base.width=Math.round(w*s); base.height=Math.round(h*s);
+    base.getContext('2d').drawImage(src,0,0,base.width,base.height);
+    has=true; sel=null; dots=[]; $('totals').textContent='';
+    $('selclr').classList.add('hide');
+    var c=$('snap'); c.width=base.width; c.height=base.height;
+    redraw(); $('pv').classList.remove('hide');
+    $('pv').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function redraw(){
+    var c=$('snap'), g=c.getContext('2d'), W=c.width, H=c.height;
+    g.clearRect(0,0,W,H); g.drawImage(base,0,0);
+    if(sel){
+      g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(0,0,W,H);
+      g.drawImage(base,sel.x,sel.y,sel.w,sel.h,sel.x,sel.y,sel.w,sel.h);
+      g.lineWidth=Math.max(2,W/300); g.strokeStyle='#fff'; g.setLineDash([10,6]); g.strokeRect(sel.x,sel.y,sel.w,sel.h); g.setLineDash([]);
+    }
+    var r=Math.max(8,(sel?Math.min(sel.w,sel.h):W)/55);
+    dots.forEach(function(d){
+      g.beginPath(); g.arc(d.x,d.y,r,0,6.2832); g.fillStyle=d.col; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke();
+      g.fillStyle='#fff'; g.font='bold '+Math.round(r*1.1)+'px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(d.k),d.x,d.y+1);
+    });
+  }
+  function pos(e){
+    var c=$('snap'), b=c.getBoundingClientRect();
+    return {x:Math.max(0,Math.min(c.width,(e.clientX-b.left)/b.width*c.width)),y:Math.max(0,Math.min(c.height,(e.clientY-b.top)/b.height*c.height))};
+  }
+  function setSel(on){
+    selMode=on; $('snap').classList.toggle('pick',on);
+    $('selbtn').textContent='Pilih area: '+(on?'nyala':'mati');
+    if(on) st('Seret di atas foto untuk menandai area yang ingin dihitung.');
+  }
+  function clearSel(){ sel=null; dots=[]; $('totals').textContent=''; $('selclr').classList.add('hide'); redraw(); st('Area dihapus. Seluruh foto akan dihitung.'); }
+  var snap=$('snap');
+  snap.addEventListener('pointerdown',function(e){
+    if(!selMode||!has) return;
+    snap.setPointerCapture(e.pointerId); drag=pos(e); sel=null; dots=[]; $('totals').textContent='';
+  });
+  snap.addEventListener('pointermove',function(e){
+    if(!drag) return; var p=pos(e);
+    sel={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)}; redraw();
+  });
+  function endDrag(){
+    if(!drag) return; drag=null;
+    if(sel&&(sel.w<30||sel.h<30)){ sel=null; redraw(); st('Area terlalu kecil. Coba seret lagi.'); return; }
+    if(sel){ $('selclr').classList.remove('hide'); st('Area dipilih. Tekan "Hitung sekarang".'); }
+  }
+  snap.addEventListener('pointerup',endDrag); snap.addEventListener('pointercancel',endDrag);
+  $('selbtn').addEventListener('click',function(){ setSel(!selMode); });
+  $('selclr').addEventListener('click',clearSel);
+
+  /* ===== Galeri ===== */
+  $('gal').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
+    var u=URL.createObjectURL(f), im=new Image();
+    im.onload=function(){ URL.revokeObjectURL(u); setBase(im,im.width,im.height); st('Foto siap. Pilih area atau langsung hitung.'); };
+    im.onerror=function(){ $('pv').classList.remove('hide'); st('Foto tidak bisa dibuka. Coba foto lain.'); };
+    im.src=u;
+  });
+
+  /* ===== Kamera + flash (hanya untuk memotret, bukan hitung langsung) ===== */
+  async function openCam(){
+    $('camwrap').classList.remove('hide'); $('camhint').textContent='';
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
+      $('vid').srcObject=stream; track=stream.getVideoTracks()[0]; torchOn=false;
+      var caps=(track.getCapabilities&&track.getCapabilities())||{};
+      if(caps.torch){ $('flash').classList.remove('hide'); $('flash').textContent='Flash: mati'; }
+      else{ $('flash').classList.add('hide'); $('camhint').textContent='Flash tidak tersedia di perangkat atau browser ini.'; }
+    }catch(e){ $('camhint').textContent='Kamera tidak bisa dibuka. Izinkan akses kamera, buka lewat https, atau pilih dari galeri.'; }
+  }
+  function closeCam(){
+    if(stream) stream.getTracks().forEach(function(t){t.stop()});
+    stream=null; track=null; torchOn=false; $('vid').srcObject=null; $('camwrap').classList.add('hide');
+  }
+  async function toggleFlash(){
+    if(!track) return;
+    try{ await track.applyConstraints({advanced:[{torch:!torchOn}]}); torchOn=!torchOn; $('flash').textContent='Flash: '+(torchOn?'nyala':'mati'); }
+    catch(e){ $('camhint').textContent='Flash gagal dinyalakan.'; }
+  }
+  function shoot(){
+    var v=$('vid'); if(!v.videoWidth) return;
+    setBase(v,v.videoWidth,v.videoHeight); closeCam(); st('Foto siap. Pilih area atau langsung hitung.');
+  }
+  $('camopen').addEventListener('click',openCam);
+  $('camclose').addEventListener('click',closeCam);
+  $('flash').addEventListener('click',toggleFlash);
+  $('shot').addEventListener('click',shoot);
+  document.addEventListener('visibilitychange',function(){ if(document.hidden&&stream) closeCam(); });
+  window.addEventListener('pagehide',function(){ if(stream) closeCam(); });
+  window.addEventListener('beforeunload',function(){ if(stream) closeCam(); });
+
+  /* ===== Hitung ===== */
+  async function callWorker(b){
+    var data=await toB64(b);
+    var body={contents:[{role:'user',parts:[{text:CPROMPT},{inlineData:{mimeType:'image/jpeg',data:data}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1}};
+    var models=[MODEL,'gemini-3.5-flash','gemini-2.5-flash-lite'];
+    for(var a=0;a<models.length;a++){
+      for(var t=0;t<2;t++){
+        var r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:models[a],body:body})});
+        if(r.status!==503&&r.status!==500) return r;
+        await new Promise(function(ok){setTimeout(ok,1500)});
+      }
+    }
+    return null;
+  }
+  function showCounts(arr,reg){
+    var box=$('totals'), total=0; box.textContent=''; dots=[];
+    arr.slice(0,10).forEach(function(o,gi){
+      var pts=Array.isArray(o&&o.titik)?o.titik.filter(function(p){return Array.isArray(p)&&p.length>=2}):[];
+      var n=pts.length||Math.max(0,parseInt(o&&o.jumlah,10)||0);
+      total+=n; var col=COLORS[gi%COLORS.length];
+      pts.forEach(function(p,k){
+        dots.push({col:col,k:k+1,
+          x:reg.x+Math.max(0,Math.min(1000,Number(p[1])||0))/1000*reg.w,
+          y:reg.y+Math.max(0,Math.min(1000,Number(p[0])||0))/1000*reg.h});
+      });
+      var row=document.createElement('div'); row.className='tot';
+      var dot=document.createElement('i'); dot.style.background=col;
+      var nm=document.createElement('span'); nm.textContent=String(o&&o.nama||'BARANG').toUpperCase();
+      var ct=document.createElement('b'); ct.textContent=(o&&o.perkiraan?'~':'')+n;
+      row.appendChild(dot); row.appendChild(nm); row.appendChild(ct); box.appendChild(row);
+    });
+    if(arr.length>1){
+      var sm=document.createElement('div'); sm.className='tot sum';
+      var l=document.createElement('span'); l.textContent='TOTAL SEMUA';
+      var tt=document.createElement('b'); tt.textContent=total;
+      sm.appendChild(l); sm.appendChild(tt); box.appendChild(sm);
+    }
+    redraw();
+    if(!arr.length) st('Tidak ada barang terdeteksi. Coba area lebih dekat dan tambah cahaya.');
+  }
+  async function countNow(){
+    if(busy) return;
+    if(!has){ st('Ambil atau pilih foto dulu.'); return; }
+    busy=true; $('cnt').disabled=true; st('Menghitung'+(sel?' area terpilih':'')+'...',true);
+    try{
+      var reg=sel?{x:sel.x,y:sel.y,w:sel.w,h:sel.h}:{x:0,y:0,w:base.width,h:base.height};
+      var k=Math.min(1,1024/Math.max(reg.w,reg.h)), t=document.createElement('canvas');
+      t.width=Math.max(8,Math.round(reg.w*k)); t.height=Math.max(8,Math.round(reg.h*k));
+      t.getContext('2d').drawImage(base,reg.x,reg.y,reg.w,reg.h,0,0,t.width,t.height);
+      var resp=await callWorker(await toBlob(t,0.85));
+      if(!resp) st('Server Google sedang penuh. Coba lagi sebentar lagi.');
+      else if(resp.status===429) st('Batas gratis terpakai. Tunggu sebentar lalu coba lagi.');
+      else if(!resp.ok) st('Gagal menghitung (kode '+resp.status+').');
+      else{
+        var j=await resp.json();
+        var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+        var arr=parse(parts.map(function(p){return p.text||''}).join(''));
+        if(!Array.isArray(arr)) arr=[];
+        showCounts(arr,reg);
+        if(arr.length) st('Selesai. Titik berwarna menandai tiap barang yang dihitung.');
+      }
+    }catch(e){ st('Tidak bisa menghitung. Cek koneksi, alamat Worker, dan ALLOWED_ORIGIN.'); }
+    busy=false; $('cnt').disabled=false;
+  }
+  $('cnt').addEventListener('click',countNow);
+})();
+</script>
+</body>
+</html>
