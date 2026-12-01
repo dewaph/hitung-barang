@@ -42,6 +42,12 @@ input[type=file]{display:none}
 .hide{display:none!important}
 .mini{flex:0 0 auto;min-width:0;padding:10px 14px;font-size:14px;border-radius:12px}
 #snap.pick{touch-action:none;cursor:crosshair;outline:3px solid var(--ac);outline-offset:-3px}
+.stage{position:relative;transition:box-shadow .3s}
+.stage.busy{animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 2px rgba(124,58,237,.35),0 0 18px rgba(79,70,229,.25)}50%{box-shadow:0 0 0 3px rgba(124,58,237,.85),0 0 34px rgba(124,58,237,.5)}}
+#cnt.run{background-size:200% 100%;background-image:linear-gradient(110deg,var(--ac),var(--ac2),var(--ac),var(--ac2));animation:flow 1.6s linear infinite}
+@keyframes flow{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.stage.busy,#cnt.run{animation:none}}
 .hint{color:var(--mut);font-size:13px;margin:10px 0 0}
 footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
 </style>
@@ -83,7 +89,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
   var $=function(i){return document.getElementById(i)};
   var WORKER_URL='https://kenali-barang.dewaharyono94.workers.dev';
   var MODEL='gemini-3.6-flash', base=document.createElement('canvas'), has=false, busy=false;
-  var sel=null, selMode=true, dots=[], drag=null, stream=null, track=null, torchOn=false;
+  var scanReg=null, scanRaf=0, scanMsgT=0, tNow=0, sel=null, selMode=true, dots=[], drag=null, stream=null, track=null, torchOn=false;
   var COLORS=['#ef4444','#22c55e','#3b82f6','#f59e0b','#a855f7','#06b6d4','#ec4899','#64748b'];
   var CPROMPT="Hitung jumlah setiap jenis barang yang sama pada foto. Kembalikan HANYA JSON array. Setiap elemen: {\"nama\":\"NAMA BARANG huruf besar\",\"jumlah\":angka bulat,\"titik\":[[y,x],[y,x]],\"perkiraan\":false}. titik berisi satu titik pusat untuk setiap barang yang dihitung, dengan skala 0 sampai 1000 (y dari atas, x dari kiri), jadi jumlah titik harus sama dengan jumlah. Hitung hanya barang yang terlihat jelas sebagai satu unit, jangan menghitung dua kali, jangan menebak barang yang tidak terlihat. Jika tumpukan terlalu rapat untuk dihitung pasti, beri perkiraan terbaik dan isi perkiraan true. Kelompokkan hanya barang yang benar-benar sama jenis dan ukuran. Jika tidak ada barang, kembalikan [].";
 
@@ -116,6 +122,50 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
       g.beginPath(); g.arc(d.x,d.y,r,0,6.2832); g.fillStyle=d.col; g.fill(); g.lineWidth=2; g.strokeStyle='#fff'; g.stroke();
       g.fillStyle='#fff'; g.font='bold '+Math.round(r*1.1)+'px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(d.k),d.x,d.y+1);
     });
+    if(scanReg) drawScan(g,scanReg,tNow);
+  }
+  /* ===== Animasi memindai ===== */
+  function frac(v){return v-Math.floor(v)}
+  function drawScan(g,R,t){
+    var W=g.canvas.width, u=Math.max(1,W/700), pulse=.5+.5*Math.sin(t/380);
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    g.save(); g.beginPath(); g.rect(R.x,R.y,R.w,R.h); g.clip();
+    g.fillStyle='rgba(124,58,237,'+(.10+.08*pulse)+')'; g.fillRect(R.x,R.y,R.w,R.h);
+    var p=(t%2400)/2400; p=p<.5?p*2:2-p*2; p=p*p*(3-2*p);
+    var by=R.y+p*R.h, bh=Math.max(50*u,R.h*.22);
+    if(!reduce){
+      var gr=g.createLinearGradient(0,by-bh,0,by+bh);
+      gr.addColorStop(0,'rgba(167,139,250,0)'); gr.addColorStop(.5,'rgba(167,139,250,.55)'); gr.addColorStop(1,'rgba(167,139,250,0)');
+      g.fillStyle=gr; g.fillRect(R.x,by-bh,R.w,bh*2);
+      g.shadowColor='#c4b5fd'; g.shadowBlur=18*u; g.fillStyle='#fff'; g.fillRect(R.x,by-1.5*u,R.w,3*u); g.shadowBlur=0;
+    }
+    for(var i=0;i<34;i++){
+      var x=R.x+frac(Math.sin(i*12.9898)*43758.5453)*R.w, y=R.y+frac(Math.sin(i*78.233)*12543.137)*R.h;
+      var tw=.5+.5*Math.sin(t/260+i*1.9), near=reduce?0:Math.max(0,1-Math.abs(y-by)/bh);
+      var a=Math.min(1,.15+.45*tw+.7*near), rr=(2+3*tw+4*near)*u;
+      g.beginPath(); g.arc(x,y,rr,0,6.2832); g.fillStyle='rgba(255,255,255,'+a+')'; g.shadowColor='#a78bfa'; g.shadowBlur=10*u; g.fill();
+    }
+    g.shadowBlur=0; g.restore();
+    var L=Math.min(R.w,R.h)*.14, o=4*u+2*pulse*u;
+    g.lineWidth=3*u; g.lineCap='round'; g.strokeStyle='rgba(255,255,255,'+(.7+.3*pulse)+')';
+    [[R.x+o,R.y+o,1,1],[R.x+R.w-o,R.y+o,-1,1],[R.x+o,R.y+R.h-o,1,-1],[R.x+R.w-o,R.y+R.h-o,-1,-1]].forEach(function(c){
+      g.beginPath(); g.moveTo(c[0]+c[2]*L,c[1]); g.lineTo(c[0],c[1]); g.lineTo(c[0],c[1]+c[3]*L); g.stroke();
+    });
+  }
+  var MSGS=['Memindai foto...','Mengenali barang...','Menandai tiap barang...','Menghitung jumlah...'];
+  function startScan(reg){
+    stopScan(); scanReg=reg; var i=0, stage=document.querySelector('.stage');
+    stage.classList.add('busy'); $('cnt').classList.add('run');
+    st(MSGS[0],true);
+    scanMsgT=setInterval(function(){ i=(i+1)%MSGS.length; st(MSGS[i],true); },2200);
+    (function loop(t){ tNow=t; redraw(); scanRaf=requestAnimationFrame(loop); })(performance.now());
+  }
+  function stopScan(){
+    if(scanRaf) cancelAnimationFrame(scanRaf); scanRaf=0;
+    if(scanMsgT) clearInterval(scanMsgT); scanMsgT=0;
+    var had=!!scanReg; scanReg=null;
+    document.querySelector('.stage').classList.remove('busy'); $('cnt').classList.remove('run');
+    if(had) redraw();
   }
   function pos(e){
     var c=$('snap'), b=c.getBoundingClientRect();
@@ -126,7 +176,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
     
     if(on) st('Seret di atas foto untuk menandai area yang ingin dihitung.');
   }
-  function clearSel(){ $('cnt').classList.add('hide'); sel=null; dots=[]; $('totals').textContent=''; $('selclr').classList.add('hide'); redraw(); st('Area dihapus. Pilih area lagi untuk menghitung.'); }
+  function clearSel(){ $('cnt').classList.add('hide'); sel=null; dots=[]; $('totals').textContent=''; $('selclr').classList.add('hide'); redraw(); setSel(true); st('Area dihapus. Seret di atas foto untuk memilih area baru.'); }
   var snap=$('snap');
   snap.addEventListener('pointerdown',function(e){
     if(!selMode||!has) return;
@@ -139,7 +189,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
   function endDrag(){
     if(!drag) return; drag=null;
     if(sel&&(sel.w<30||sel.h<30)){ $('cnt').classList.add('hide'); sel=null; redraw(); st('Area terlalu kecil. Coba seret lagi.'); return; }
-    if(sel){ $('cnt').classList.remove('hide'); $('selclr').classList.remove('hide'); st('Area dipilih. Tekan "Hitung sekarang".'); }
+    if(sel){ setSel(false); $('cnt').classList.remove('hide'); $('selclr').classList.remove('hide'); st('Area dikunci. Tekan "Hitung sekarang", atau "Hapus area" untuk memilih ulang.'); }
   }
   snap.addEventListener('pointerup',endDrag); snap.addEventListener('pointercancel',endDrag);
   
@@ -197,13 +247,14 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
   async function countNow(){
     if(busy) return;
     if(!has){ st('Ambil atau pilih foto dulu.'); return; }
-    busy=true; $('cnt').disabled=true; st('Menghitung'+(sel?' area terpilih':'')+'...',true);
+    busy=true; $('cnt').disabled=true;
     try{
       var reg=sel?{x:sel.x,y:sel.y,w:sel.w,h:sel.h}:{x:0,y:0,w:base.width,h:base.height};
+      startScan(reg);
       var k=Math.min(1,1024/Math.max(reg.w,reg.h)), t=document.createElement('canvas');
       t.width=Math.max(8,Math.round(reg.w*k)); t.height=Math.max(8,Math.round(reg.h*k));
       t.getContext('2d').drawImage(base,reg.x,reg.y,reg.w,reg.h,0,0,t.width,t.height);
-      var resp=await callWorker(await toBlob(t,0.85));
+      var resp=await callWorker(await toBlob(t,0.85)); stopScan();
       if(!resp) st('Server Google sedang penuh. Coba lagi sebentar lagi.');
       else if(resp.status===429) st('Batas gratis terpakai. Tunggu sebentar lalu coba lagi.');
       else if(!resp.ok) st('Gagal menghitung (kode '+resp.status+').');
@@ -215,8 +266,8 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:8px}
         showCounts(arr,reg);
         if(arr.length) st('Selesai. Titik berwarna menandai tiap barang yang dihitung.');
       }
-    }catch(e){ st('Tidak bisa menghitung. Cek koneksi, alamat Worker, dan ALLOWED_ORIGIN.'); }
-    busy=false; $('cnt').disabled=false;
+    }catch(e){ stopScan(); st('Tidak bisa menghitung. Cek koneksi, alamat Worker, dan ALLOWED_ORIGIN.'); }
+    stopScan(); busy=false; $('cnt').disabled=false;
   }
   $('cnt').addEventListener('click',countNow);
 })();
